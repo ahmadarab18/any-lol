@@ -1,0 +1,24 @@
+
+        ExtractFlow Data Extraction System Test Document
+        
+        This is a sample document to demonstrate the extraction capabilities.
+        
+        Key Features:
+        - PDF text extraction
+        - Web content scraping
+        - Table data extraction
+        - Metadata processing
+        - Multiple export formats
+        
+        Business Value:
+        Revenue: $1,250,000
+        Customers: 1,200
+        Growth Rate: 45%
+        Market Share: 12%
+        
+        Table Example:
+        Product, Sales, Revenue, Growth
+        Product A, 500, $50,000, 25%
+        Product B, 300, $30,000, 15%
+        Product C, 200, $20,000, 10%
+        

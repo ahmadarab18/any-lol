@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ExtractFlow{% endblock %}
+
+{% block content %}
+<!-- Dashboard Header -->
+<div class="dashboard-header">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="display-6 fw-bold">
+                    <i class="fas fa-tachometer-alt text-primary"></i>
+                    Welcome back, {{ current_user.username }}!
+                </h1>
+                <p class="lead">Manage your data extraction workflows and monitor processing status</p>
+            </div>
+            <div class="col-md-4 text-end">
+                <a href="{{ url_for('extract_page') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-plus"></i> New Extraction
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Dashboard Stats -->
+<div class="container">
+    <div class="row g-4 mb-5">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-file-alt"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="totalJobs">0</h3>
+                    <p>Total Jobs</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-check-circle text-success"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="completedJobs">0</h3>
+                    <p>Completed</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-spinner text-warning"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="processingJobs">0</h3>
+                    <p>Processing</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-icon">
+                    <i class="fas fa-exclamation-triangle text-danger"></i>
+                </div>
+                <div class="stat-content">
+                    <h3 id="failedJobs">0</h3>
+                    <p>Failed</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <h3 class="fw-bold mb-4">Quick Actions</h3>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <a href="{{ url_for('extract_page') }}" class="quick-action-card">
+                        <div class="quick-action-icon">
+                            <i class="fas fa-upload"></i>
+                        </div>
+                        <div class="quick-action-content">
+                            <h5>Upload File</h5>
+                            <p>Extract data from PDF, email, or text files</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-md-4">
+                    <a href="{{ url_for('extract_page') }}" class="quick-action-card">
+                        <div class="quick-action-icon">
+                            <i class="fas fa-link"></i>
+                        </div>
+                        <div class="quick-action-content">
+                            <h5>Extract from URL</h5>
+                            <p>Scrape data from websites and web pages</p>
+                        </div>
+                    </a>
+                </div>
+                
+                <div class="col-md-4">
+                    <a href="{{ url_for('jobs_page') }}" class="quick-action-card">
+                        <div class="quick-action-icon">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        <div class="quick-action-content">
+                            <h5>View History</h5>
+                            <p>Check your extraction job history and results</p>
+                        </div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Jobs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="mb-0">
+                        <i class="fas fa-clock"></i>
+                        Recent Jobs
+                    </h4>
+                    <a href="{{ url_for('jobs_page') }}" class="btn btn-sm btn-outline-primary">
+                        View All
+                    </a>
+                </div>
+                <div class="card-body">
+                    <div id="recentJobs">
+                        <div class="text-center py-4">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2">Loading recent jobs...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardStats();
+    loadRecentJobs();
+    
+    // Refresh stats every 30 seconds
+    setInterval(loadDashboardStats, 30000);
+});
+
+async function loadDashboardStats() {
+    try {
+        const response = await fetch('/api/jobs');
+        const data = await response.json();
+        
+        if (response.ok) {
+            const jobs = data.jobs;
+            
+            // Calculate statistics
+            const totalJobs = jobs.length;
+            const completedJobs = jobs.filter(job => job.status === 'completed').length;
+            const processingJobs = jobs.filter(job => job.status === 'processing').length;
+            const failedJobs = jobs.filter(job => job.status === 'failed').length;
+            
+            // Update UI
+            document.getElementById('totalJobs').textContent = totalJobs;
+            document.getElementById('completedJobs').textContent = completedJobs;
+            document.getElementById('processingJobs').textContent = processingJobs;
+            document.getElementById('failedJobs').textContent = failedJobs;
+        }
+    } catch (error) {
+        console.error('Failed to load dashboard stats:', error);
+    }
+}
+
+async function loadRecentJobs() {
+    try {
+        const response = await fetch('/api/jobs?per_page=5');
+        const data = await response.json();
+        
+        if (response.ok) {
+            const jobs = data.jobs;
+            const recentJobsContainer = document.getElementById('recentJobs');
+            
+            if (jobs.length === 0) {
+                recentJobsContainer.innerHTML = `
+                    <div class="text-center py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <p>No jobs yet. Start your first extraction!</p>
+                        <a href="{{ url_for('extract_page') }}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> New Extraction
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+            
+            const jobsHTML = jobs.map(job => `
+                <div class="job-item d-flex align-items-center justify-content-between py-3 border-bottom">
+                    <div class="job-info">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="job-status badge bg-${getStatusColor(job.status)} me-2">
+                                ${job.status.toUpperCase()}
+                            </span>
+                            <small class="text-muted">
+                                ${new Date(job.created_at).toLocaleString()}
+                            </small>
+                        </div>
+                        <div class="job-details">
+                            <strong>${job.source_type.toUpperCase()}</strong> - 
+                            ${job.source_path.split('/').pop() || job.source_path}
+                        </div>
+                        <div class="job-metrics">
+                            <small class="text-muted">
+                                ${job.text_length || 0} chars, 
+                                ${job.table_count || 0} tables, 
+                                ${job.page_count || 0} pages
+                            </small>
+                        </div>
+                    </div>
+                    <div class="job-actions">
+                        <a href="/api/jobs/${job.id}/results" class="btn btn-sm btn-outline-primary me-1" target="_blank">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        ${job.status === 'completed' ? `
+                            <button class="btn btn-sm btn-outline-success" onclick="exportJob('${job.id}')">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+            
+            recentJobsContainer.innerHTML = jobsHTML;
+        }
+    } catch (error) {
+        console.error('Failed to load recent jobs:', error);
+        document.getElementById('recentJobs').innerHTML = `
+            <div class="text-center py-4 text-danger">
+                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                <p>Failed to load recent jobs</p>
+            </div>
+        `;
+    }
+}
+
+function getStatusColor(status) {
+    switch(status) {
+        case 'completed': return 'success';
+        case 'processing': return 'warning';
+        case 'failed': return 'danger';
+        case 'pending': return 'secondary';
+        default: return 'secondary';
+    }
+}
+
+async function exportJob(jobId) {
+    try {
+        const response = await fetch(`/api/export/${jobId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ format: 'json' })
+        });
+        
+        if (response.ok) {
+            // Trigger download
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `extractflow_${jobId}_export.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } else {
+            alert('Export failed');
+        }
+    } catch (error) {
+        console.error('Export failed:', error);
+        alert('Export failed');
+    }
+}
+</script>
+{% endblock %}
